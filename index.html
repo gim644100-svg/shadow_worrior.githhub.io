@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a1c">
+  <title>Shadow Gate — 제작 노드</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111a1c;
+      --surface: #1b292b;
+      --surface-2: #223235;
+      --line: #405450;
+      --ink: #eee8d8;
+      --muted: #9daaa2;
+      --gold: #e2b56c;
+      --mint: #78c4a2;
+      --blue: #8eafd0;
+      --rose: #d77f70;
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: radial-gradient(ellipse at 82% 0%, #243735 0, transparent 38%), var(--bg);
+      color: var(--ink);
+    }
+    button, input { font: inherit; }
+    .shell { max-width: 1440px; margin: auto; padding: 38px clamp(18px, 4vw, 64px) 72px; }
+    .eyebrow { color: var(--mint); font: 700 11px/1.5 "Segoe UI", sans-serif; letter-spacing: .19em; }
+    header { display: flex; justify-content: space-between; gap: 30px; align-items: flex-start; }
+    h1 { margin: 10px 0 8px; font-size: clamp(32px, 5vw, 58px); letter-spacing: -.045em; }
+    .intro { max-width: 660px; margin: 0; color: var(--muted); line-height: 1.8; }
+    .project-mark { border: 1px solid #53675c; border-radius: 999px; padding: 10px 15px; color: var(--gold); white-space: nowrap; font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 34px 0 28px; }
+    .stat { border: 1px solid #344644; background: #192527dd; border-radius: 12px; padding: 16px 18px; }
+    .stat strong { display: block; color: var(--gold); font-size: 24px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .search { flex: 1 1 220px; max-width: 380px; border: 1px solid #3c514d; border-radius: 9px; background: #152123; padding: 10px 13px; color: var(--ink); outline: none; }
+    .search:focus { border-color: var(--mint); }
+    .chip { border: 1px solid #3e514d; background: transparent; color: var(--muted); border-radius: 999px; padding: 8px 13px; cursor: pointer; }
+    .chip.active { color: var(--bg); background: var(--mint); border-color: var(--mint); }
+    .board { border: 1px solid #344643; background: #131e20e8; border-radius: 16px; padding: clamp(16px, 3vw, 30px); overflow: hidden; }
+    .root-node { position: relative; width: min(360px, 100%); margin: 0 auto 36px; text-align: center; }
+    .root-node::after { content: ""; position: absolute; top: 100%; left: 50%; height: 36px; border-left: 1px solid var(--line); }
+    .root-card, .phase-head, .node-card { border: 1px solid #425850; background: linear-gradient(145deg, #253638, #192527); border-radius: 11px; }
+    .root-card { padding: 15px; box-shadow: 0 0 28px #78c4a21a; }
+    .root-card strong { display: block; font-size: 18px; }
+    .root-card span, .phase-head small { color: var(--muted); font-size: 11px; }
+    .branches { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 16px; position: relative; }
+    .branches::before { content: ""; position: absolute; top: -18px; left: 12.5%; right: 12.5%; border-top: 1px solid var(--line); }
+    .phase { position: relative; min-width: 0; }
+    .phase::before { content: ""; position: absolute; top: -18px; left: 50%; height: 18px; border-left: 1px solid var(--line); }
+    .phase-head { padding: 13px 14px; min-height: 76px; }
+    .phase-head strong { display: block; margin-bottom: 5px; font-size: 14px; }
+    .phase:nth-child(4n+1) .phase-head { border-top: 2px solid var(--gold); }
+    .phase:nth-child(4n+2) .phase-head { border-top: 2px solid var(--mint); }
+    .phase:nth-child(4n+3) .phase-head { border-top: 2px solid var(--blue); }
+    .phase:nth-child(4n) .phase-head { border-top: 2px solid var(--rose); }
+    .nodes { display: grid; gap: 9px; margin-top: 10px; }
+    .node-card { display: block; width: 100%; text-align: left; padding: 12px; cursor: pointer; color: var(--ink); transition: transform .16s, border-color .16s, background .16s; }
+    .node-card:hover, .node-card.selected { transform: translateY(-2px); border-color: var(--gold); background: #293a3b; }
+    .node-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .node-title { font-size: 13px; font-weight: 700; line-height: 1.45; }
+    .status { flex: 0 0 auto; border-radius: 999px; padding: 3px 7px; color: #10201a; background: var(--mint); font-size: 9px; font-weight: 800; }
+    .status.planned { color: #292011; background: var(--gold); }
+    .node-keywords { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .keyword { color: #aebcb2; font-size: 10px; }
+    .keyword::before { content: "#"; color: var(--gold); }
+    .detail { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; margin-top: 24px; border: 1px solid #3c504c; border-radius: 14px; background: var(--surface); padding: 22px; min-height: 200px; }
+    .detail h2 { margin: 6px 0 10px; font-size: 23px; }
+    .detail p { margin: 0; color: #c4cdc3; line-height: 1.75; white-space: pre-line; }
+    .detail-label { color: var(--gold); font: 700 10px/1.5 "Segoe UI", sans-serif; letter-spacing: .15em; }
+    .detail-side { border-left: 1px solid #3b4d49; padding-left: 20px; }
+    .detail-side strong { display: block; margin-bottom: 8px; font-size: 12px; }
+    .detail-side p { color: var(--muted); font-size: 12px; }
+    .foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; color: var(--muted); font-size: 11px; }
+    .empty { color: var(--muted); padding: 30px; text-align: center; }
+    @media (max-width: 900px) {
+      .branches { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+      .branches::before { display: none; }
+      .phase::before { display: none; }
+    }
+    @media (max-width: 620px) {
+      .shell { padding-top: 24px; }
+      header { display: block; }
+      .project-mark { display: inline-block; margin-top: 16px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .branches { grid-template-columns: 1fr; }
+      .detail { grid-template-columns: 1fr; }
+      .detail-side { border-left: 0; border-top: 1px solid #3b4d49; padding: 15px 0 0; }
+      .foot { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">GAME DEV JOURNAL / GODOT 4</div>
+        <h1>Shadow Gate</h1>
+        <p class="intro">턴제 전투와 작은 성장 루프를 직접 만들며 남긴 계획, 선택, 시도 기록입니다. 노드를 눌러 구현 의도와 결과를 확인하고, 키워드로 관심 있는 작업을 좁혀보세요.</p>
+      </div>
+      <div class="project-mark">작업 노드 맵 · v0.1</div>
+    </header>
+    <section class="stats" aria-label="프로젝트 요약">
+      <div class="stat"><strong id="total-count">0</strong><span>전체 작업 노드</span></div>
+      <div class="stat"><strong id="done-count">0</strong><span>완료한 작업</span></div>
+      <div class="stat"><strong>3</strong><span>플레이 가능 관문 층</span></div>
+      <div class="stat"><strong>Godot 4</strong><span>게임 엔진</span></div>
+    </section>
+    <div class="toolbar" aria-label="노드 필터">
+      <input id="search" class="search" type="search" placeholder="키워드 검색: 전투, UI, 보상..." aria-label="키워드 검색">
+      <button class="chip active" data-filter="all">전체</button>
+      <button class="chip" data-filter="기획">기획</button>
+      <button class="chip" data-filter="Godot">Godot</button>
+      <button class="chip" data-filter="전투">전투</button>
+      <button class="chip" data-filter="UI">UI</button>
+      <button class="chip" data-filter="검증">검증</button>
+    </div>
+    <section class="board" aria-label="계획 및 작업 노드 트리">
+      <div class="root-node">
+        <div class="root-card"><strong>Shadow Gate · 첫 번째 여정</strong><span>참고작의 핵심 루프를 작은 오리지널 프로토타입으로 검증</span></div>
+      </div>
+      <div id="branches" class="branches"></div>
+    </section>
+    <section id="detail" class="detail" aria-live="polite">
+      <div><div class="detail-label">NODE DETAIL</div><h2>노드를 선택하세요</h2><p>작업의 목적과 구현 결과가 여기에 표시됩니다.</p></div>
+      <aside class="detail-side"><strong>선택 안내</strong><p>각 노드에는 사용한 키워드와 작업의 현재 상태가 표시됩니다.</p></aside>
+    </section>
+    <footer class="foot">
+      <span>프로토타입 작업 로그 · 원작의 에셋과 고유 서사는 사용하지 않았습니다.</span>
+      <span>다음 기록: 사운드 · 저장 · 실제 플레이 테스트</span>
+    </footer>
+  </main>
+  <script>
+    const phases = [
+      {
+        title: "01 · 방향 잡기", subtitle: "참고와 범위 설정", color: "gold",
+        nodes: [
+          { title: "핵심 플레이 루프 정리", status: "done", tags: ["기획", "전투", "성장"], summary: "탐색 거점에서 준비하고, 관문에 들어가 턴제 전투를 치른 뒤 보상으로 성장하는 짧은 루프를 목표로 잡았습니다.", work: "참고한 게임의 장르적 특징을 살피고 기능을 전부 복제하는 대신, 거점 → 전투 → 보상 → 재도전의 네 단계만 먼저 구현 범위로 정했습니다. 클래스 선택과 체력·기력 관리가 선택을 만들도록 했습니다.", result: "플레이 가능한 3개 층에 범위를 제한했습니다. 원작의 이름, 이야기, 그래픽은 가져오지 않고 Shadow Gate라는 독립 콘셉트로 구성했습니다.", next: "다음: 이동 가능한 탐색 공간과 상점 확장 검토" },
+          { title: "작은 수직 슬라이스", status: "done", tags: ["기획", "검증"], summary: "완성된 RPG 전체보다 처음부터 끝까지 한 번 경험하는 작은 버전을 우선했습니다.", work: "세 개의 직업과 세 층의 적을 넣어 승리, 성장, 회복, 재시작까지 확인할 수 있는 범위를 잡았습니다.", result: "필수 루프를 하나의 Godot 씬에 담아 리소스 없이 실행 가능한 토대를 만들었습니다.", next: "다음: 레벨과 적 종류를 늘리기 전에 실제 조작감을 점검" }
+        ]
+      },
+      {
+        title: "02 · Godot 토대", subtitle: "화면과 입력", color: "mint",
+        nodes: [
+          { title: "프로젝트 해상도와 씬 연결", status: "done", tags: ["Godot", "UI"], summary: "기존 Main 씬에 스크립트가 연결되지 않은 상태라 실행 가능한 진입점을 마련했습니다.", work: "1280×720 기준 해상도를 설정하고, Main Node2D에서 직접 화면과 입력을 관리하는 구조를 선택했습니다. 외부 그래픽 리소스 없이 기본 도형과 글꼴로 화면을 그립니다.", result: "클래스 선택, 쉼터, 전투, 엔딩 화면이 하나의 메인 씬에서 동작하도록 구성했습니다.", next: "다음: 씬을 분리할 만큼 콘텐츠가 커지는지 확인" },
+          { title: "화면 상태와 마우스 입력", status: "done", tags: ["Godot", "UI", "입력"], summary: "타이틀, 쉼터, 전투, 엔딩 사이의 흐름을 상태로 관리합니다.", work: "각 화면을 enum 상태로 나누고, 카드와 버튼 영역의 클릭을 처리합니다. 전투 버튼에는 1–4 숫자 키와 후퇴용 Escape 입력도 연결했습니다.", result: "화면 상태를 기준으로 렌더링과 입력을 분기해 사용하지 않는 버튼이 다른 화면에서 작동하지 않도록 했습니다.", next: "다음: 포커스 이동과 접근성 향상" }
+        ]
+      },
+      {
+        title: "03 · 전투와 성장", subtitle: "선택 · 위험 · 보상", color: "blue",
+        nodes: [
+          { title: "직업별 전투 기술", status: "done", tags: ["전투", "밸런스"], summary: "세 직업이 같은 입력 체계를 쓰면서 다른 전술 선택을 갖도록 했습니다.", work: "수호자는 기술 피해를 크게 올리고, 자객은 기술 사용 시 소량 회복하며, 술사는 사용한 기력 일부를 되돌립니다. 기술은 8 기력, 일반 공격은 기력 4 회복으로 설계했습니다.", result: "클래스마다 기력 사용의 장단점이 달라지며, 기력이 모자라면 일반 공격이나 물약을 선택해야 합니다.", next: "다음: 여러 플레이 세션에서 수치 곡선 조정" },
+          { title: "층별 적과 승패 처리", status: "done", tags: ["전투", "Godot", "검증"], summary: "적의 체력과 공격력을 층마다 높이고 승패에 따라 게임 흐름을 연결했습니다.", work: "관문 1–3층에 서로 다른 이름의 적을 배치했습니다. 적의 반격, 패배 후 쉼터 복귀와 금화 손실, 승리 보상과 다음 층 진입을 처리합니다.", result: "마지막 층을 이기면 엔딩, 패배하면 일부 손실을 감수하고 재도전할 수 있습니다.", next: "다음: 실제 반복 플레이로 난이도 확인" },
+          { title: "경험치·상점·휴식", status: "done", tags: ["성장", "UI", "밸런스"], summary: "전투 보상이 다음 도전 준비로 이어지는 기본 성장 루프입니다.", work: "경험치 임계치를 넘으면 레벨, 최대 체력, 공격력이 오릅니다. 금화로 물약을 구매하거나 휴식해 체력과 기력을 회복합니다.", result: "전투에서 얻은 재화가 준비 화면의 선택으로 이어집니다. 레벨업 시 초과 경험치는 다음 단계로 이월됩니다.", next: "다음: 장비 획득과 저장 기능 추가" }
+        ]
+      },
+      {
+        title: "04 · 기록과 검증", subtitle: "의도와 다음 시도", color: "rose",
+        nodes: [
+          { title: "그림으로 전투 장면 구성", status: "done", tags: ["UI", "Godot"], summary: "임시 에셋 없이 게임의 상태가 읽히는 화면을 만드는 방식을 시도했습니다.", work: "문양 관문, 전투 구역, 플레이어와 적의 실루엣을 CanvasItem 기본 도형으로 그렸습니다. 체력 막대와 전투 로그를 함께 배치했습니다.", result: "외부 파일 없이 화면이 표시되지만, 임시 도형이므로 최종 아트 스타일은 아닙니다.", next: "다음: 픽셀 아트 방향을 정하고 애니메이션 추가" },
+          { title: "노드형 제작 기록 페이지", status: "done", tags: ["UI", "기획", "검증"], summary: "프로젝트 계획과 구현 시도를 키워드로 찾아보고 상세 내용을 읽는 페이지입니다.", work: "키워드 칩과 검색 입력을 연결하고, 트리의 노드를 누르면 작업 목적·시도·결과·다음 단계가 상세 패널에 표시되도록 했습니다. 화면 폭에 따라 트리를 재배치합니다.", result: "현재 계획과 완료 작업을 한 화면에서 탐색할 수 있는 정적 HTML 기록 페이지를 만들었습니다.", next: "다음: 공개 Pages 주소에서 배포 여부 확인" },
+          { title: "실행 환경에서 확인", status: "planned", tags: ["검증", "Godot"], summary: "코드 변경 뒤 실제 Godot 실행 확인이 남아 있습니다.", work: "현재 작업 환경에 Godot 실행 파일이 없어 엔진에서 씬을 실행하지 못했습니다. GDScript 파서 및 실제 입력 흐름 확인은 사용자 환경의 Godot 에디터에서 진행해야 합니다.", result: "엔진 실행 검증 전 단계입니다. 완료로 표시하지 않고 검증 작업을 남겨 두었습니다.", next: "다음: Godot 4에서 프로젝트 실행 → 클래스별 전투 → 승리·패배·재시작 확인" }
+        ]
+      }
+    ];
+
+    const branches = document.getElementById("branches");
+    const detail = document.getElementById("detail");
+    const search = document.getElementById("search");
+    let activeFilter = "all";
+    let activeNode = null;
+    const nodes = phases.flatMap((phase, phaseIndex) => phase.nodes.map((node, nodeIndex) => ({ ...node, phaseIndex, nodeIndex })));
+    document.getElementById("total-count").textContent = nodes.length;
+    document.getElementById("done-count").textContent = nodes.filter(node => node.status === "done").length;
+
+    function renderTree() {
+      const query = search.value.trim().toLocaleLowerCase("ko");
+      branches.innerHTML = "";
+      phases.forEach((phase, phaseIndex) => {
+        const visible = phase.nodes.map((node, nodeIndex) => ({ ...node, phaseIndex, nodeIndex })).filter(node => {
+          const matchesQuery = !query || [node.title, node.summary, node.work, ...node.tags].join(" ").toLocaleLowerCase("ko").includes(query);
+          const matchesFilter = activeFilter === "all" || node.tags.includes(activeFilter);
+          return matchesQuery && matchesFilter;
+        });
+        if (!visible.length) return;
+        const column = document.createElement("section");
+        column.className = "phase";
+        column.innerHTML = `<div class="phase-head"><strong>${phase.title}</strong><small>${phase.subtitle}</small></div><div class="nodes"></div>`;
+        const list = column.querySelector(".nodes");
+        visible.forEach(node => {
+          const button = document.createElement("button");
+          button.className = `node-card${activeNode === `${node.phaseIndex}-${node.nodeIndex}` ? " selected" : ""}`;
+          button.type = "button";
+          button.setAttribute("aria-label", `${node.title}, ${node.status === "done" ? "완료" : "예정"}`);
+          button.innerHTML = `<span class="node-top"><span class="node-title">${node.title}</span><span class="status ${node.status === "planned" ? "planned" : ""}">${node.status === "done" ? "완료" : "예정"}</span></span><span class="node-keywords">${node.tags.map(tag => `<span class="keyword">${tag}</span>`).join("")}</span>`;
+          button.addEventListener("click", () => selectNode(node));
+          list.appendChild(button);
+        });
+        branches.appendChild(column);
+      });
+      if (!branches.children.length) branches.innerHTML = '<div class="empty">조건에 맞는 작업이 없습니다.</div>';
+    }
+
+    function selectNode(node) {
+      activeNode = `${node.phaseIndex}-${node.nodeIndex}`;
+      const phase = phases[node.phaseIndex];
+      detail.innerHTML = `<div><div class="detail-label">${phase.title} / ${node.status === "done" ? "완료" : "예정"}</div><h2>${node.title}</h2><p>${node.work}\n\n${node.result}</p></div><aside class="detail-side"><strong>목적</strong><p>${node.summary}</p><strong style="margin-top:16px">키워드</strong><p>${node.tags.map(tag => `#${tag}`).join("　")}</p><strong style="margin-top:16px">다음 단계</strong><p>${node.next}</p></aside>`;
+      renderTree();
+    }
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        activeFilter = chip.dataset.filter;
+        document.querySelectorAll(".chip").forEach(item => item.classList.toggle("active", item === chip));
+        renderTree();
+      });
+    });
+    search.addEventListener("input", renderTree);
+    renderTree();
+    selectNode(nodes[0]);
+  </script>
+</body>
+</html>
